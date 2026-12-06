@@ -15,6 +15,10 @@ That is the whole interface. It asks at most three questions, shows you a one-pa
 
 [Install](#install) · [Let Claude install and adapt it](#let-claude-install-and-adapt-it) · [How it works](#how-it-works) · [Using it](#using-it) · [Safety](#safety-read-this-first) · [Configuration](#configuration) · [FAQ](#faq)
 
+![devin-crew demo: preflight, plan, go, a team of Devins working, tests, QA verdict and report](assets/demo.gif)
+
+*Replay of the captured output from a real run on a tiny demo project (add `slugify()` with tests and docs, no PR): lines selected, paths shortened, 17 minutes of crew work time-lapsed.*
+
 ```
    YOU            one command: /devin-crew <what you want>. Say go. That is all.
     |
