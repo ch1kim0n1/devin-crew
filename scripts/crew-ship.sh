@@ -25,7 +25,7 @@ while [ $# -gt 0 ]; do case "$1" in --base) base=$2; shift 2;; --draft) draft=--
 # `pr: draft` in PLAN.md (or CREW_PR_DRAFT=1) opens the PR as a draft: the user's word, even mid-run.
 { [ "${CREW_PR_DRAFT:-0}" = 1 ] || grep -qiE '^pr: *draft' "$crew/PLAN.md" 2>/dev/null; } && draft=--draft
 stop() { echo "SHIP STOP: $*"; exit 1; }
-git -C "$proj" rev-parse --show-toplevel >/dev/null 2>&1 && [ "$(git -C "$proj" rev-parse --show-toplevel)" = "$proj" ] || stop "$proj is not a git repo root"
+git -C "$proj" rev-parse --show-toplevel >/dev/null 2>&1 && [ "$(cd "$(git -C "$proj" rev-parse --show-toplevel)" && pwd -P)" = "$proj" ] || stop "$proj is not a git repo root"
 auth=${CREW_SHIP_OK:-0}; grep -qiE '^ship: *(yes|per-task)' "$crew/PLAN.md" 2>/dev/null && auth=1
 [ "$auth" = 1 ] || [ "$dry" = 1 ] || stop "not authorized: the user must say to push a branch and open a PR (CREW_SHIP_OK=1 or 'ship: yes' in PLAN.md)"
 secrets_gate() { # stdin: a diff of what is about to be committed; $1: its file names. Reports file:line, never the value.

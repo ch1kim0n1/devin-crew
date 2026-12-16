@@ -14,11 +14,13 @@ warn() { echo "WARN $*"; }
 fail() { echo "FAIL $*"; bad=1; }
 
 for t in git python3 sqlite3 tar awk pgrep; do
-  if command -v "$t" >/dev/null 2>&1; then ok "tool: $t"; else fail "tool missing: $t -> install it (the scripts need it)"; fi
+  if ! command -v "$t" >/dev/null 2>&1; then fail "tool missing: $t -> install it (Windows Git Bash: re-run install.sh, it adds pgrep/pkill/python3 shims to ~/bin)"
+  elif [ "$t" = python3 ] && ! python3 -c "" >/dev/null 2>&1; then fail "python3 does not run (Windows Store stub?) -> re-run install.sh in Git Bash, or put a real python3 first on PATH"
+  else ok "tool: $t"; fi
 done
 
 # Sandboxed agent shells (Codex workspace-write, containers) block what devin needs: the network and its own data folder.
-db="${DEVIN_SESSIONS_DB:-$HOME/.local/share/devin/cli/sessions.db}"
+db="${DEVIN_SESSIONS_DB:-$( [ -f "${APPDATA:-/nonexistent}/devin/cli/sessions.db" ] && echo "$APPDATA/devin/cli/sessions.db" || echo "$HOME/.local/share/devin/cli/sessions.db")}"
 if [ "${CODEX_SANDBOX_NETWORK_DISABLED:-0}" = 1 ]; then
   fail "this shell has the network disabled (CODEX_SANDBOX_NETWORK_DISABLED=1) -> devin cannot reach its servers; run Codex with [sandbox_workspace_write] network_access = true, or sandbox_mode = danger-full-access (see reference/codex.md)"
 fi
@@ -34,7 +36,7 @@ if command -v devin >/dev/null 2>&1; then
     Logged\ in*) ok "devin auth: $as";;
     *) fail "devin not logged in ($as) -> run: devin auth login";;
   esac
-  if models=$(devin models 2>&1); then
+  if models=$(devin models list 2>&1 || devin models 2>&1); then
     if printf '%s' "$models" | grep -q "$model"; then ok "model available: $model"
     else fail "model $model not in 'devin models' -> lanes are fixed to it; check the account's plan"; fi
   else warn "could not list models -> network or auth problem, check: devin models"; fi
@@ -46,7 +48,7 @@ if [ -r "$db" ]; then ok "session store readable (observability on)"
 else warn "session store not found at $db -> crew-observe falls back to process/log/file signals only"; fi
 
 if top=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null); then
-  if [ "$top" = "$proj" ]; then
+  if [ "$(cd "$top" && pwd -P)" = "$proj" ]; then
     n=$(git -C "$proj" status --porcelain | wc -l | tr -d ' ')
     ok "git repo root, branch $(git -C "$proj" rev-parse --abbrev-ref HEAD 2>/dev/null), $n uncommitted file(s) -> worktree mode available"
     [ "$n" -gt 0 ] && warn "uncommitted work exists -> lanes start from it (worktrees copy it as their base); commit or stash first if unsure"

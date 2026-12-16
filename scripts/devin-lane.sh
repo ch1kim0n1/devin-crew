@@ -46,7 +46,7 @@ fi
 if { [ -f "$crew/worktree-required" ] || { [ -d "$crew/wt" ] && [ ! -f "$crew/snapshot.stamp" ]; }; } &&
    [ ! -f "$crew/lanes/$lane.readonly" ] &&
    { [ "$workdir" = "$proj" ] || [ ! -f "$workdir/.git" ] ||
-     [ "$(git -C "$workdir" rev-parse --show-toplevel 2>/dev/null)" != "$workdir" ]; }; then
+     [ "$(t=$(git -C "$workdir" rev-parse --show-toplevel 2>/dev/null) && cd "$t" && pwd -P)" != "$workdir" ]; }; then
   echo "lane $lane requires a Git worktree. Prepare it before launching." >&2
   exit 2
 fi
@@ -261,7 +261,7 @@ if [ "$st" != "done" ]; then
   # Stalls and timeouts stay with the orchestrator (nudge / split), unless the log shows a limit-type cause.
   err=$(bash "$obs" "$proj" "$lane" --error); cls=$(printf '%s\n' "$err" | head -1); user=0
   case "$st" in
-    failed\(timeout\)|failed\(stalled*) case "$cls" in AUTH|RATE_OR_QUOTA|TRUST|MODEL) user=1;; esac;;
+    failed\(timeout\)|failed\(stalled*) case "$cls" in AUTH|RATE_OR_QUOTA|TRUST|MODEL|SESSION_BUSY) user=1;; esac;;
     *) case "$cls" in PERMISSION|CONTEXT_TOO_LONG) ;; "") cls="EXIT-${code:-1}"; user=1;; *) user=1;; esac;;
   esac
   if [ "$user" -eq 1 ]; then

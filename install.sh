@@ -27,7 +27,15 @@ if [ "$codex" = 1 ]; then
   fi
 fi
 repo=https://github.com/ch1kim0n1/devin-crew
-missing=""; for t in bash git python3 sqlite3 tar; do command -v "$t" >/dev/null 2>&1 || missing="$missing $t"; done
+# Windows Git Bash lacks pgrep/pkill and its python3 is often the Store stub: the scripts need all three.
+win_shims() { case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *) return 0;; esac
+  mkdir -p "$HOME/bin"; for t in pgrep pkill python3; do
+    if [ "$t" = python3 ]; then python3 -c "" >/dev/null 2>&1 && continue
+    else command -v "$t" >/dev/null 2>&1 && continue; fi
+    cp "$dest/scripts/win/$t" "$HOME/bin/$t" && chmod +x "$HOME/bin/$t" && echo "windows: added ~/bin/$t shim"
+  done
+  case ":$PATH:" in *":$HOME/bin:"*) ;; *) echo "windows: put ~/bin on PATH (Git Bash does this by default)";; esac; }
+missing=""; for t in bash git sqlite3 tar; do command -v "$t" >/dev/null 2>&1 || missing="$missing $t"; done
 [ -z "$missing" ] || { echo "missing required tools:$missing (install them, then re-run)" >&2; exit 1; }
 if [ -d "$dest/.git" ]; then
   git -C "$dest" pull --ff-only && echo "updated $dest"
@@ -36,6 +44,7 @@ elif [ -e "$dest" ]; then
 else
   mkdir -p "$(dirname "$dest")"; git clone --depth 1 "$repo" "$dest" && echo "installed $dest"
 fi
+win_shims
 command -v devin >/dev/null 2>&1 || echo "note: Devin CLI not found. Install it and run 'devin auth login' before using the skill."
 [ "$devin_mgr" = 1 ] && echo "Devin: type /devin-crew; read $dest/reference/devin.md first (permissions, waiting, model)."
 [ "$codex" = 1 ] && echo "Codex: use \$devin-crew (or /skills); read $dest/reference/codex.md for the sandbox settings (devin needs the network)."

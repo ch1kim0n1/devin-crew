@@ -15,7 +15,7 @@ case "$kind" in
   qa) printf 'qa\t%s\t%s\t%s\t%s\t%s\n' "$ts" "$proj" "$lane" "${4:-other}" "${5:-LOW}" >> "$L";;
   turn)
     status=${4:-}; el=${5:-0}; nud=${6:-0}; res=${7:-0}; cls=${8:--}; sid=${9:-}
-    DB=${DEVIN_SESSIONS_DB:-$HOME/.local/share/devin/cli/sessions.db}
+    DB=${DEVIN_SESSIONS_DB:-$( [ -f "${APPDATA:-/nonexistent}/devin/cli/sessions.db" ] && echo "$APPDATA/devin/cli/sessions.db" || echo "$HOME/.local/share/devin/cli/sessions.db")}
     peak=0; in=0; out=0; tools=0; msgs=0; acu=0
     if [ -n "$sid" ] && [ -f "$DB" ]; then
       s=${sid//\'/}

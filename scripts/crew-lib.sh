@@ -2,6 +2,7 @@
 # Shared helpers, sourced by other crew scripts (never run by itself): bounded commands, the machine's size and load, the crew-wide
 # gate for heavy commands, and the shared build cache. Test or calibrate with CREW_CORES, CREW_RAM_GB, CREW_SATURATED_FACTOR=1.5.
 
+# heavy slots are directories (mkdir is atomic everywhere; Git Bash cannot symlink to a missing target): slot-N/pid = owner.
 # ponytail: no coreutils `timeout` on macOS, so a background sleeper does the killing
 run_limited() { # secs cmd outfile [dir] -> exit code (124 = timed out)
   local p w rc
@@ -35,7 +36,7 @@ heavy_slots() { local n=${CREW_HEAVY_SLOTS:-$(( $(machine_cores) / 4 ))}; [ "$n"
 heavy_reclaim() { # slot: remove it if its owner is dead; only one reclaimer at a time, so a new owner's slot is never removed
   local lock="${1:?}.reclaim" p
   if mkdir "$lock" 2>/dev/null; then
-    p=$(readlink "$1" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && rm -f "${1:?}"
+    p=$(cat "$1/pid" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && rm -rf "${1:?}"
     rmdir "$lock"
   else find "$lock" -maxdepth 0 -mmin +1 -exec rmdir {} \; 2>/dev/null; fi
 }
@@ -47,15 +48,15 @@ heavy_acquire() { # <.devin-crew dir> [max wait secs] -> sets HEAVY_SLOT; 75 = n
     i=1
     while [ "$i" -le "$n" ]; do
       s="$d/slot-$i"
-      if ln -s "$$" "$s" 2>/dev/null; then HEAVY_SLOT=$s; rm -f "${d:?}/waiting-$$"; return 0; fi
-      p=$(readlink "$s" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && heavy_reclaim "$s"
+      if mkdir "$s" 2>/dev/null; then echo "$$" > "$s/pid"; HEAVY_SLOT=$s; rm -f "${d:?}/waiting-$$"; return 0; fi
+      p=$(cat "$s/pid" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && heavy_reclaim "$s"
       i=$((i + 1))
     done
     [ $(( $(date +%s) - t0 )) -ge "$max" ] && { rm -f "${d:?}/waiting-$$"; return 75; }
     sleep 1
   done
 }
-heavy_release() { [ -n "${HEAVY_SLOT:-}" ] && rm -f "${HEAVY_SLOT:?}"; HEAVY_SLOT=""; }
+heavy_release() { [ -n "${HEAVY_SLOT:-}" ] && rm -rf "${HEAVY_SLOT:?}"; HEAVY_SLOT=""; }
 
 # Worktrees otherwise compile the same crates once per lane. sccache is safe to share between concurrent builds (a shared
 # CARGO_TARGET_DIR is not: lock contention, and lanes running each other's binaries). It cannot cache incremental builds.

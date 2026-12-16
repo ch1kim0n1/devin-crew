@@ -840,18 +840,18 @@ hv="$work/heavy"; mkdir -p "$hv/.devin-crew"
 CREW_HEAVY_SLOTS=1 bash "$S/crew-heavy.sh" "$hv" bash -c "echo s >> $hv/log; sleep 1; echo e >> $hv/log" & h1=$!
 CREW_HEAVY_SLOTS=1 bash "$S/crew-heavy.sh" "$hv" bash -c "echo s >> $hv/log; sleep 1; echo e >> $hv/log" & h2=$!
 wait $h1 $h2
-ok "heavy gate: one slot runs one command at a time and releases it" '[ "$(tr "\n" " " < $hv/log)" = "s e s e " ] && [ ! -L $hv/.devin-crew/heavy/slot-1 ]'
+ok "heavy gate: one slot runs one command at a time and releases it" '[ "$(tr "\n" " " < $hv/log)" = "s e s e " ] && [ ! -e $hv/.devin-crew/heavy/slot-1 ]'
 CREW_HEAVY_SLOTS=1 bash "$S/crew-heavy.sh" "$hv" bash -c 'exit 7'; rc=$?
 ok "heavy gate: the command exit code comes through" '[ "$rc" = 7 ]'
-ln -s 999999 "$hv/.devin-crew/heavy/slot-1"
+mkdir -p "$hv/.devin-crew/heavy/slot-1" && echo 999999 > "$hv/.devin-crew/heavy/slot-1/pid"
 ok "heavy gate: a slot left by a dead process is taken over" 'CREW_HEAVY_SLOTS=1 CREW_HEAVY_WAIT=5 bash "$S/crew-heavy.sh" "$hv" true'
 ok "heavy gate: a nested call does not deadlock" 'CREW_HEAVY_SLOTS=1 CREW_HEAVY_WAIT=3 bash "$S/crew-heavy.sh" "$hv" bash "$S/crew-heavy.sh" "$hv" true'
-ln -s $$ "$hv/.devin-crew/heavy/slot-1"; o=$(CREW_HEAVY_SLOTS=1 CREW_HEAVY_WAIT=1 bash "$S/crew-heavy.sh" "$hv" touch "$hv/ran" 2>&1); rc=$?
+mkdir -p "$hv/.devin-crew/heavy/slot-1" && echo $$ > "$hv/.devin-crew/heavy/slot-1/pid"; o=$(CREW_HEAVY_SLOTS=1 CREW_HEAVY_WAIT=1 bash "$S/crew-heavy.sh" "$hv" touch "$hv/ran" 2>&1); rc=$?
 ok "heavy gate: gives up after the wait cap without running the command" '[ "$rc" = 75 ] && [ ! -f $hv/ran ] && printf "%s" "$o" | grep -q "no free slot"'
-rm -f "$hv/.devin-crew/heavy/slot-1"
-ok "heavy gate: default slots follow the cores (8 -> 2)" 'ln -s $$ "$hv/.devin-crew/heavy/slot-1" && CREW_HEAVY_WAIT=2 bash "$S/crew-heavy.sh" "$hv" test -L "$hv/.devin-crew/heavy/slot-2"; r=$?; rm -f "$hv/.devin-crew/heavy/slot-1"; [ $r = 0 ]'
+rm -rf "$hv/.devin-crew/heavy/slot-1"
+ok "heavy gate: default slots follow the cores (8 -> 2)" 'mkdir -p "$hv/.devin-crew/heavy/slot-1" && echo $$ > "$hv/.devin-crew/heavy/slot-1/pid" && CREW_HEAVY_WAIT=2 bash "$S/crew-heavy.sh" "$hv" test -d "$hv/.devin-crew/heavy/slot-2"; r=$?; rm -rf "$hv/.devin-crew/heavy/slot-1"; [ $r = 0 ]'
 vg=$(mkcrew verify-gate); mkdir -p "$vg/.devin-crew/lanes"; echo done > "$vg/.devin-crew/lanes/a.status"
-printf '| id | lane | scope | depends | acceptance | status |\n|----|------|-------|---------|------------|--------|\n| t1 | a | x | - | test -L %s/.devin-crew/heavy/slot-1 | review |\n' "$vg" > "$vg/.devin-crew/TASKS.md"
+printf '| id | lane | scope | depends | acceptance | status |\n|----|------|-------|---------|------------|--------|\n| t1 | a | x | - | test -d %s/.devin-crew/heavy/slot-1 | review |\n' "$vg" > "$vg/.devin-crew/TASKS.md"
 ok "verify: acceptance commands run inside the gate" 'bash "$S/crew-verify.sh" "$vg" a | grep -q "^PASS t1 a"'
 echo 40 > "$work/load"
 ok "observe: reports MACHINE-SATURATED over 1.5x the cores" 'STUB_LOAD_FILE=$work/load bash "$S/crew-observe.sh" "$proj" api | grep -q "MACHINE-SATURATED" && ! bash "$S/crew-observe.sh" "$proj" api | grep -q "MACHINE-SATURATED"'

@@ -16,7 +16,7 @@ proj=$(cd "$1" && pwd -P) || exit 2
 cmd=$2; lane=${3:-}
 crew="$proj/.devin-crew"; wt="$crew/wt/$lane"
 top=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null) || { echo "not a git repo: $proj" >&2; exit 1; }
-[ "$top" = "$proj" ] || { echo "project must be the git repo root ($top)" >&2; exit 1; }
+[ "$(cd "$top" && pwd -P)" = "$proj" ] || { echo "project must be the git repo root ($top)" >&2; exit 1; }
 links="node_modules .venv venv"
 pertask=0; bash "$(dirname "$0")/crew-pr.sh" "$proj" mode && pertask=1
 fetch_base() { base=$(bash "$(dirname "$0")/crew-pr.sh" "$proj" base); git -C "$proj" fetch -q origin "$base" || { echo "cannot fetch origin/$base" >&2; exit 1; }; }

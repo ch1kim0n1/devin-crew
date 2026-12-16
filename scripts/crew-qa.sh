@@ -11,7 +11,7 @@ crew="$proj/.devin-crew"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 
 # ---- 1. one unified diff, zero context
-if git rev-parse --show-toplevel >/dev/null 2>&1 && [ "$(git rev-parse --show-toplevel)" = "$proj" ]; then
+if git rev-parse --show-toplevel >/dev/null 2>&1 && [ "$(cd "$(git rev-parse --show-toplevel)" && pwd -P)" = "$proj" ]; then
   from=$(bash "$(dirname "$here_qa")/crew-pr.sh" "$proj" diffbase)
   { git diff "$from" -U0 --no-color --src-prefix=a/ --dst-prefix=b/ -- . ':!.devin-crew'
     git ls-files -o --exclude-standard -z | while IFS= read -r -d '' f; do

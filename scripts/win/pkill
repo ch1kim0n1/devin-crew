@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# ponytail: Git Bash shim, supports only `pkill [-SIG] -P <ppid>`
+sig=-TERM; case "$1" in -P) ;; *) sig=$1; shift;; esac
+[ "$1" = "-P" ] || { echo "pkill shim: only -P supported" >&2; exit 2; }
+k=$(pgrep -P "$2") || exit 1; kill "$sig" $k

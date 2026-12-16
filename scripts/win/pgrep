@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# ponytail: Git Bash shim, supports only `pgrep -P <ppid>` (all the devin-crew scripts use)
+[ "$1" = "-P" ] || { echo "pgrep shim: only -P supported" >&2; exit 2; }
+ps -e | awk -v p="$2" 'NR>1 && $2==p {print $1; f=1} END{exit !f}'

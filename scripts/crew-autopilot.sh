@@ -46,7 +46,7 @@ notify() { bash "$here/crew-notify.sh" "devin-crew: $*" >/dev/null 2>&1; }
 attention() { { echo "$1"; cat "$ap/last.digest" 2>/dev/null; } > "$ap/ATTENTION"; log "ATTENTION: $1"; notify "$1"; echo "ATTENTION: $1"; exit 0; }
 authorized() { [ "${CREW_SHIP_OK:-0}" = 1 ] || grep -qiE '^ship: *(yes|per-task)' "$crew/PLAN.md" 2>/dev/null; }
 per_task() { bash "$here/crew-pr.sh" "$proj" mode; }
-git_root() { [ "$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null)" = "$proj" ]; }
+git_root() { [ "$(t=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null) && cd "$t" && pwd -P)" = "$proj" ]; }
 refresh_lane_on_launch() { # the conductor prepares the worktree before launching the lane
   local l=$1 st; st=$(cat "$crew/lanes/$l.status" 2>/dev/null || echo none)
   git_root || return 0

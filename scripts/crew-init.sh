@@ -15,7 +15,7 @@ l=$(bash "$here/crew-guard.sh" "$proj" lock 2>&1); [ $? -ne 0 ] && { echo "INIT 
 trap 'bash "$here/crew-guard.sh" "$proj" unlock >/dev/null' EXIT
 if bash "$here/crew-pr.sh" "$proj" mode; then   # per-task PRs: worktrees come from origin/<base>, merged work returns by fast-forward
   pb=$(bash "$here/crew-pr.sh" "$proj" base)
-  { [ "$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null)" = "$proj" ] && git -C "$proj" remote get-url origin >/dev/null 2>&1; } ||
+  { [ "$(t=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null) && cd "$t" && pwd -P)" = "$proj" ] && git -C "$proj" remote get-url origin >/dev/null 2>&1; } ||
     { echo "INIT STOP: per-task shipping needs a git repo root with an 'origin' remote"; exit 1; }
   [ "$(git -C "$proj" symbolic-ref --short -q HEAD)" = "$pb" ] ||
     { echo "INIT STOP: per-task shipping needs the project checked out on $pb (or set 'base: <branch>' in PLAN.md)"; exit 1; }
@@ -34,12 +34,12 @@ if [ -s "$crew/prework.files" ]; then
   echo "note: $(wc -l < "$crew/prework.files" | tr -d ' ') file(s) were already modified before the crew; $from"
 fi
 lanes=$(awk -F'\t' 'NF>=2 && $1!="" && $1 !~ /^#/ && $1 !~ /-rev$/ {print $1}' "$crew/scopes.txt" | sort -u)
-if [ "$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null)" = "$proj" ]; then
+if [ "$(t=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null) && cd "$t" && pwd -P)" = "$proj" ]; then
   touch "$crew/worktree-required" || exit 1
   for ln in $lanes; do
     wt="$crew/wt/$ln"
     if [ "$(cat "$crew/lanes/$ln.workdir" 2>/dev/null)" = "$wt" ] &&
-       [ "$(git -C "$wt" rev-parse --show-toplevel 2>/dev/null)" = "$wt" ]; then
+       [ "$(t=$(git -C "$wt" rev-parse --show-toplevel 2>/dev/null) && cd "$t" && pwd -P)" = "$wt" ]; then
       continue
     fi
     if ! output=$(bash "$here/crew-worktree.sh" "$proj" add "$ln" 2>&1); then

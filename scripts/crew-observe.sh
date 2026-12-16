@@ -12,7 +12,7 @@
 set -u
 proj=$(cd "$1" && pwd -P) || exit 2
 crew="$proj/.devin-crew"
-DB=${DEVIN_SESSIONS_DB:-$HOME/.local/share/devin/cli/sessions.db}
+DB=${DEVIN_SESSIONS_DB:-$( [ -f "${APPDATA:-/nonexistent}/devin/cli/sessions.db" ] && echo "$APPDATA/devin/cli/sessions.db" || echo "$HOME/.local/share/devin/cli/sessions.db")}
 LOGS="$(dirname "$DB")/logs"
 EMPTY_STALL=${CREW_EMPTY_STALL_SECS:-120}; MODEL_STALL=${CREW_MODEL_STALL_SECS:-420}; TOOL_STALL=${CREW_TOOL_STALL_SECS:-1200}
 now=$(date +%s)
@@ -65,6 +65,7 @@ classify_error_raw() { # text file(s) -> CLASS + evidence
     'AUTH|unauthori[sz]ed|(^|[^0-9])401([^0-9]|$)|not logged in|not authenticated|auth login|token (expired|invalid)|invalid.*credential' \
     'RATE_OR_QUOTA|(^|[^0-9])429([^0-9]|$)|rate.?limit|quota|resource_exhausted|too many requests|billing|credits? (exhausted|required)|usage limit' \
     'TRUST|untrusted workspace' \
+    'SESSION_BUSY|already open in another process' \
     'PERMISSION|rejected a tool call|requires confirmation' \
     'CONTEXT_TOO_LONG|context (length|window)|maximum context|too many tokens|prompt is too long' \
     'NETWORK|connection (refused|reset|closed)|timed? ?out|dns|ENOTFOUND|certificate|network is unreachable|broken pipe' \
@@ -83,6 +84,7 @@ ufix() { case "$1" in   # what the USER can do about it (goes into the report Cl
   AUTH) echo "log in again: devin auth login";;
   RATE_OR_QUOTA) echo "Devin usage limit or billing: wait for the limit to reset (the message often says when), or add credit / change plan; Devin also suggests another model, but the lane model is a fixed rule, so that is your call";;
   TRUST) echo "run devin once in the project folder and accept workspace trust";;
+  SESSION_BUSY) echo "another Devin process holds this lane's session (often the Devin Desktop app, which shares the CLI's session store): close that session or quit Devin Desktop, then say retry";;
   MODEL) echo "the lane model is unavailable: check devin models; the model is a fixed rule, so tell me if you want it changed";;
   NETWORK) echo "check the network, VPN or proxy";;
   CRASH) echo "Devin crashed or ran out of memory: free memory or update devin";;
@@ -118,7 +120,7 @@ fi
 if [ "${3:-}" = "--ufix" ]; then ufix "${4:-}"; exit 0; fi
 
 remedy() { case "$1" in
-  AUTH|RATE_OR_QUOTA|TRUST|MODEL) echo "STOP. Report to the user (what failed, the evidence, their fix: $(ufix "$1")) and ask: they fix it and say retry, or they say retry. Relaunch only with CREW_RETRY_OK=1 after their word.";;
+  AUTH|RATE_OR_QUOTA|TRUST|MODEL|SESSION_BUSY) echo "STOP. Report to the user (what failed, the evidence, their fix: $(ufix "$1")) and ask: they fix it and say retry, or they say retry. Relaunch only with CREW_RETRY_OK=1 after their word.";;
   PERMISSION) echo "lane was not in bypass mode; relaunch with permission_mode dangerous";;
   CONTEXT_TOO_LONG) echo "start a fresh lane with a narrower task (delete the lane's .sid file first)";;
   NETWORK) echo "retry once; if it repeats, ask the user about connectivity/VPN";;

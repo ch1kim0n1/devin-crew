@@ -322,7 +322,7 @@ while :; do
     isolated=0
     if [ -f "$crew/worktree-required" ] || { [ ! -f "$crew/snapshot.stamp" ] &&
       { [ -d "$crew/wt" ] || { ls "$crew"/lanes/*.workdir >/dev/null 2>&1 &&
-        [ "$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null)" = "$proj" ]; }; }; }; then
+        [ "$(t=$(git -C "$proj" rev-parse --show-toplevel 2>/dev/null) && cd "$t" && pwd -P)" = "$proj" ]; }; }; }; then
       isolated=1
     fi
     if [ -f "$refresh" ] || { [ "$isolated" = 1 ] && [ ! -s "$crew/lanes/$lane.workdir" ]; }; then

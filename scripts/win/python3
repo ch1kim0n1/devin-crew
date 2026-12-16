@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# ponytail: Windows' python3 is often the Microsoft Store stub; run the real `python` (or the py launcher)
+command -v python >/dev/null 2>&1 && exec python "$@"
+exec py -3 "$@"
